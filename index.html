@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChocoTherm Pro — Şef Pâte'nin Termometresi</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,600&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --bg:#0D0906;
+  --bg2:#150E08;
+  --surface:#1C1208;
+  --surface2:#251A0C;
+  --border:rgba(212,166,58,0.18);
+  --border-light:rgba(212,166,58,0.08);
+  --gold:#D4A63A;
+  --gold-light:#E8C96A;
+  --gold-dim:rgba(212,166,58,0.4);
+  --choc:#8B3A00;
+  --cream:#F5EDD8;
+  --cream-dim:rgba(245,237,216,0.6);
+  --warm:#C8956A;
+  --ink:#F0E8D6;
+  --muted:rgba(240,232,214,0.45);
+  --red:#C0392B;
+  --orange:#D4620A;
+  --green-zone:#2E8B57;
+  --blue-zone:#2471A3;
+  --phase-color:#D4A63A;
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ══ NOISE TEXTURE OVERLAY ══ */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:0;
+  opacity:0.6;
+}
+
+/* ══ NAV ══ */
+nav{
+  position:fixed;
+  top:0;left:0;right:0;
+  z-index:999;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 48px;
+  height:64px;
+  background:rgba(13,9,6,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border-light);
+}
+
+.nav-brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  cursor:pointer;
+}
+
+.nav-logo{
+  width:32px;height:32px;
+  border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),#8B3A00);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;
+}
+
+.nav-name{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.1rem;
+  font-weight:600;
+  letter-spacing:2px;
+  color:var(--gold-light);
+}
+
+.nav-links{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+
+.nav-btn{
+  background:transparent;
+  border:none;
+  color:var(--muted);
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  padding:8px 18px;
+  cursor:pointer;
+  border-radius:4px;
+  transition:all 0.2s;
+  position:relative;
+}
+
+.nav-btn::after{
+  content:'';
+  position:absolute;
+  bottom:4px;left:50%;
+  width:0;height:1px;
+  background:var(--gold);
+  transition:all 0.3s;
+  transform:translateX(-50%);
+}
+
+.nav-btn:hover{color:var(--ink);}
+.nav-btn:hover::after,.nav-btn.active::after{width:60%;}
+.nav-btn.active{color:var(--gold-light);}
+
+/* ══ PAGES ══ */
+.page{display:none;position:relative;z-index:1;}
+.page.active{display:block;}
+
+/* ══════════════════════════════════════
+   HERO PAGE
+══════════════════════════════════════ */
+.hero{
+  min-height:100vh;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  align-items:center;
+  padding:0 80px;
+  gap:60px;
+  position:relative;
+  overflow:hidden;
+}
+
+.hero-bg{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(ellipse 70% 60% at 80% 50%, rgba(139,58,0,0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 80% at 20% 80%, rgba(212,166,58,0.06) 0%, transparent 60%);
+  pointer-events:none;
+}
+
+.hero-eyebrow{
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin-bottom:24px;
+  opacity:0;
+  animation:fadeUp 0.8s 0.2s forwards;
+}
+
+.hero-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(3rem,5vw,5.5rem);
+  font-weight:300;
+  line-height:1.05;
+  color:var(--cream);
+  margin-bottom:12px;
+  opacity:0;
+  animation:fadeUp 0.8s 0.4s forwards;
+}
+
+.hero-title em{
+  font-style:italic;
+  color:var(--gold-light);
+}
+
+.hero-subtitle{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.25rem;
+  font-weight:300;
+  font-style:italic;
+  color:var(--warm);
+  margin-bottom:32px;
+  opacity:0;
+  animation:fadeUp 0.8s 0.6s forwards;
+}
+
+.hero-desc{
+  font-size:0.9rem;
+  line-height:1.8;
+  color:var(--muted);
+  max-width:460px;
+  margin-bottom:48px;
+  opacity:0;
+  animation:fadeUp 0.8s 0.7s forwards;
+}
+
+.hero-actions{
+  display:flex;
+  align-items:center;
+  gap:20px;
+  opacity:0;
+  animation:fadeUp 0.8s 0.9s forwards;
+}
+
+.btn-primary{
+  background:var(--gold);
+  color:#0D0906;
+  border:none;
+  padding:14px 36px;
+  font-family:'DM Sans',sans-serif;
+  font-size:13px;
+  font-weight:500;
+  letter-spacing:1px;
+  cursor:pointer;
+  border-radius:2px;
+  transition:all 0.25s;
+  position:relative;
+  overflow:hidden;
+}
+
+.btn-primary::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent);
+  opacity:0;
+  transition:opacity 0.25s;
+}
+
+.btn-primary:hover{
+  background:var(--gold-light);
+  transform:translateY(-1px);
+  box-shadow:0 8px 32px rgba(212,166,58,0.3);
+}
+.btn-primary:hover::before{opacity:1;}
+
+.btn-ghost{
+  background:transparent;
+  color:var(--muted);
+  border:1px solid var(--border);
+  padding:13px 28px;
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  cursor:pointer;
+  border-radius:2px;
+  transition:all 0.25s;
+}
+
+.btn-ghost:hover{
+  color:var(--gold-light);
+  border-color:var(--gold-dim);
+}
+
+/* Hero thermometer visual */
+.hero-visual{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  opacity:0;
+  animation:fadeIn 1.2s 0.5s forwards;
+  position:relative;
+}
+
+.hero-thermo-wrap{
+  position:relative;
+  width:280px;
+}
+
+.hero-glow{
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:300px;height:500px;
+  background:radial-gradient(ellipse, rgba(212,166,58,0.12) 0%, transparent 70%);
+  pointer-events:none;
+}
+
+/* ── STATS STRIP ── */
+.hero-stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  margin-top:60px;
+  border:1px solid var(--border-light);
+  background:var(--border-light);
+  opacity:0;
+  animation:fadeUp 0.8s 1.1s forwards;
+}
+
+.stat-item{
+  background:var(--surface);
+  padding:28px 32px;
+  position:relative;
+}
+
+.stat-item::before{
+  content:attr(data-index);
+  position:absolute;
+  top:16px;right:16px;
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  color:var(--border);
+  letter-spacing:1px;
+}
+
+.stat-value{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2.8rem;
+  font-weight:300;
+  color:var(--gold-light);
+  line-height:1;
+  margin-bottom:6px;
+}
+
+.stat-label{
+  font-size:11px;
+  color:var(--muted);
+  letter-spacing:1px;
+  text-transform:uppercase;
+  font-family:'DM Mono',monospace;
+}
+
+/* Marquee strip */
+.marquee-strip{
+  border-top:1px solid var(--border-light);
+  border-bottom:1px solid var(--border-light);
+  overflow:hidden;
+  padding:14px 0;
+  margin-top:0;
+  background:rgba(212,166,58,0.03);
+  opacity:0;
+  animation:fadeIn 1s 1.5s forwards;
+}
+
+.marquee-track{
+  display:flex;
+  gap:0;
+  animation:marquee 25s linear infinite;
+  width:max-content;
+}
+
+.marquee-item{
+  display:flex;
+  align-items:center;
+  gap:24px;
+  padding:0 40px;
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:var(--muted);
+  white-space:nowrap;
+}
+
+.marquee-sep{
+  color:var(--gold);
+  font-size:14px;
+}
+
+@keyframes marquee{
+  from{transform:translateX(0)}
+  to{transform:translateX(-50%)}
+}
+
+/* ══════════════════════════════════════
+   THERMOMETER PAGE
+══════════════════════════════════════ */
+.thermo-page{
+  padding:100px 60px 80px;
+  max-width:1300px;
+  margin:0 auto;
+}
+
+.page-header{
+  margin-bottom:56px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+}
+
+.page-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2.8rem;
+  font-weight:300;
+  color:var(--cream);
+  line-height:1.1;
+}
+
+.page-title em{
+  color:var(--gold-light);
+  font-style:italic;
+}
+
+.page-meta{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:var(--muted);
+  text-align:right;
+}
+
+/* Main thermometer layout */
+.thermo-layout{
+  display:grid;
+  grid-template-columns:320px 1fr;
+  gap:40px;
+  align-items:start;
+}
+
+/* ── THERMO CARD ── */
+.thermo-card{
+  background:var(--surface);
+  border:1px solid var(--border-light);
+  border-radius:0;
+  padding:40px 32px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:24px;
+  position:relative;
+  overflow:hidden;
+}
+
+.thermo-card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+}
+
+.thermo-card::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(212,166,58,0.06) 0%, transparent 60%);
+  pointer-events:none;
+}
+
+.thermo-eyebrow{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:var(--gold);
+  align-self:flex-start;
+}
+
+.big-temp-display{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+
+.big-temp{
+  font-family:'Cormorant Garamond',serif;
+  font-size:5rem;
+  font-weight:300;
+  color:var(--cream);
+  line-height:1;
+  letter-spacing:-2px;
+}
+
+.big-temp-unit{
+  font-family:'DM Mono',monospace;
+  font-size:11px;
+  letter-spacing:4px;
+  color:var(--muted);
+  text-transform:uppercase;
+}
+
+.phase-chip{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 20px;
+  border:1px solid;
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  font-weight:500;
+  transition:all 0.6s ease;
+  width:100%;
+  justify-content:center;
+}
+
+.chip-pulse{
+  width:6px;height:6px;
+  border-radius:50%;
+  animation:pulse 2s ease infinite;
+}
+
+@keyframes pulse{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:0.4;transform:scale(0.7)}
+}
+
+/* Premium SVG thermometer */
+.thermo-svg-wrap{
+  width:140px;
+  position:relative;
+}
+
+/* ── CONTROLS AREA ── */
+.controls-area{
+  display:flex;
+  flex-direction:column;
+  gap:24px;
+}
+
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border-light);
+  padding:28px;
+  position:relative;
+}
+
+.panel::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,var(--gold),transparent);
+}
+
+.panel-label{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin-bottom:20px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.panel-label::after{
+  content:'';
+  flex:1;height:1px;
+  background:var(--border-light);
+}
+
+/* Slider */
+.slider-wrap{
+  position:relative;
+  padding-bottom:32px;
+}
+
+input[type=range]{
+  -webkit-appearance:none;
+  width:100%;height:2px;
+  background:var(--border-light);
+  outline:none;
+  cursor:pointer;
+  border:none;
+}
+
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:20px;height:20px;
+  border-radius:50%;
+  background:var(--gold);
+  border:3px solid var(--bg);
+  box-shadow:0 0 0 1px var(--gold),0 4px 20px rgba(212,166,58,0.4);
+  cursor:grab;
+  transition:transform 0.15s,box-shadow 0.15s;
+}
+
+input[type=range]:active::-webkit-slider-thumb{
+  cursor:grabbing;
+  transform:scale(1.2);
+  box-shadow:0 0 0 1px var(--gold),0 4px 30px rgba(212,166,58,0.6);
+}
+
+.slider-labels{
+  position:absolute;
+  bottom:0;left:0;right:0;
+  display:flex;
+  justify-content:space-between;
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  color:var(--muted);
+  letter-spacing:1px;
+}
+
+/* Zone bar */
+.zone-bar{
+  width:100%;height:6px;
+  margin-top:16px;
+  background:linear-gradient(to right,
+    #2471A3 0%,#2471A3 20%,
+    #2E8B57 20%,#2E8B57 40%,
+    #D4A63A 40%,#D4A63A 68%,
+    #D4620A 68%,#D4620A 84%,
+    #C0392B 84%,#C0392B 100%
+  );
+  position:relative;
+  border-radius:1px;
+}
+
+.zone-cursor{
+  position:absolute;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:14px;height:14px;
+  border-radius:50%;
+  background:var(--cream);
+  border:2px solid var(--gold);
+  transition:left 0.4s cubic-bezier(0.34,1.3,0.64,1);
+  box-shadow:0 2px 12px rgba(212,166,58,0.4);
+}
+
+/* Preset grid */
+.preset-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;
+}
+
+.preset-btn{
+  background:transparent;
+  border:1px solid var(--border-light);
+  padding:14px 8px;
+  cursor:pointer;
+  text-align:center;
+  transition:all 0.2s;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  position:relative;
+  overflow:hidden;
+}
+
+.preset-btn::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:var(--gold);
+  transform:translateY(101%);
+  transition:transform 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+
+.preset-btn:hover::before{transform:translateY(0);}
+
+.preset-btn .p-temp{
+  font-family:'DM Mono',monospace;
+  font-size:0.85rem;
+  font-weight:500;
+  color:var(--gold-light);
+  transition:color 0.2s;
+  position:relative;z-index:1;
+}
+
+.preset-btn:hover .p-temp{color:#0D0906;}
+
+.preset-btn .p-label{
+  font-size:9px;
+  color:var(--muted);
+  letter-spacing:0.5px;
+  font-family:'DM Mono',monospace;
+  transition:color 0.2s;
+  position:relative;z-index:1;
+}
+
+.preset-btn:hover .p-label{color:rgba(13,9,6,0.7);}
+
+/* Phase table */
+.phase-table{
+  width:100%;
+  border-collapse:collapse;
+}
+
+.phase-table tr{
+  border-bottom:1px solid var(--border-light);
+  transition:background 0.2s;
+  cursor:pointer;
+}
+
+.phase-table tr:last-child{border-bottom:none;}
+.phase-table tr.current-phase{background:rgba(212,166,58,0.06);}
+
+.phase-table td{
+  padding:13px 10px;
+  font-size:0.82rem;
+  vertical-align:middle;
+}
+
+.color-bar{
+  width:3px;height:28px;
+  border-radius:2px;
+}
+
+.phase-table .td-temp{
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  color:var(--muted);
+  width:90px;
+}
+
+.phase-table .td-name{
+  font-weight:500;
+  color:var(--ink);
+  font-size:0.85rem;
+}
+
+.phase-table .td-note{
+  font-size:11px;
+  color:var(--muted);
+  font-family:'DM Sans',sans-serif;
+}
+
+.status-tag{
+  display:inline-block;
+  padding:2px 10px;
+  font-family:'DM Mono',monospace;
+  font-size:8px;
+  letter-spacing:2px;
+  font-weight:500;
+  opacity:0;
+  transition:opacity 0.3s;
+  border:1px solid;
+  border-radius:1px;
+}
+
+tr.current-phase .status-tag{opacity:1;}
+
+/* ══════════════════════════════════════
+   HOW IT WORKS PAGE
+══════════════════════════════════════ */
+.how-page{
+  padding:100px 80px 100px;
+  max-width:1200px;
+  margin:0 auto;
+}
+
+.how-header{
+  margin-bottom:80px;
+}
+
+.section-num{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  letter-spacing:4px;
+  color:var(--gold);
+  text-transform:uppercase;
+  margin-bottom:16px;
+}
+
+.section-h{
+  font-family:'Cormorant Garamond',serif;
+  font-size:3rem;
+  font-weight:300;
+  color:var(--cream);
+  line-height:1.1;
+  margin-bottom:20px;
+}
+
+.section-lead{
+  font-size:1rem;
+  line-height:1.9;
+  color:var(--muted);
+  max-width:600px;
+  font-style:italic;
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.15rem;
+}
+
+/* Two-col principle */
+.principle-block{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:80px;
+  align-items:start;
+  margin-bottom:80px;
+  padding-bottom:80px;
+  border-bottom:1px solid var(--border-light);
+}
+
+.principle-block.rev{direction:rtl;}
+.principle-block.rev>*{direction:ltr;}
+
+.p-eyebrow{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin-bottom:20px;
+}
+
+.p-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2rem;
+  font-weight:400;
+  color:var(--cream);
+  margin-bottom:20px;
+  line-height:1.15;
+}
+
+.p-body{
+  font-size:0.9rem;
+  line-height:1.85;
+  color:var(--cream-dim);
+}
+
+.p-formula{
+  margin-top:24px;
+  padding:20px 24px;
+  background:var(--surface2);
+  border-left:2px solid var(--gold);
+  font-family:'DM Mono',monospace;
+  font-size:11px;
+  line-height:1.8;
+  color:var(--gold-light);
+}
+
+/* Steps */
+.steps-section{margin-bottom:80px;}
+
+.steps{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1px;
+  background:var(--border-light);
+  margin-top:40px;
+}
+
+.step-card{
+  background:var(--surface);
+  padding:32px 24px;
+  position:relative;
+}
+
+.step-card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+}
+
+.step-card:nth-child(1)::before{background:var(--blue-zone);}
+.step-card:nth-child(2)::before{background:var(--green-zone);}
+.step-card:nth-child(3)::before{background:var(--gold);}
+.step-card:nth-child(4)::before{background:var(--blue-zone);}
+
+.step-num{
+  font-family:'Cormorant Garamond',serif;
+  font-size:4rem;
+  font-weight:300;
+  color:var(--border);
+  line-height:1;
+  margin-bottom:16px;
+}
+
+.step-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.2rem;
+  font-weight:500;
+  color:var(--cream);
+  margin-bottom:8px;
+}
+
+.step-temp{
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  color:var(--gold);
+  letter-spacing:2px;
+  margin-bottom:12px;
+}
+
+.step-text{
+  font-size:0.82rem;
+  line-height:1.8;
+  color:var(--muted);
+}
+
+/* Crystal types grid */
+.crystal-grid{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:8px;
+  margin-top:40px;
+}
+
+.crystal-card{
+  background:var(--surface);
+  border:1px solid var(--border-light);
+  padding:20px 12px;
+  text-align:center;
+  position:relative;
+  transition:all 0.3s;
+}
+
+.crystal-card.featured{
+  border-color:var(--gold);
+  background:rgba(212,166,58,0.08);
+}
+
+.crystal-card.featured::before{
+  content:'★ MÜKEMMEL';
+  position:absolute;
+  top:-10px;left:50%;
+  transform:translateX(-50%);
+  background:var(--gold);
+  color:#0D0906;
+  font-family:'DM Mono',monospace;
+  font-size:7px;
+  letter-spacing:2px;
+  padding:3px 8px;
+  white-space:nowrap;
+}
+
+.crystal-type{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2rem;
+  font-weight:300;
+  margin-bottom:8px;
+}
+
+.crystal-temp{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  color:var(--gold);
+  letter-spacing:1px;
+  margin-bottom:6px;
+}
+
+.crystal-desc{
+  font-size:10px;
+  color:var(--muted);
+  line-height:1.5;
+}
+
+/* Molecule viz */
+.molecule-row{
+  display:grid;
+  grid-template-columns:1fr auto 1fr auto 1fr;
+  gap:20px;
+  align-items:center;
+  margin-top:40px;
+}
+
+.mol-card{
+  background:var(--surface);
+  border:1px solid var(--border-light);
+  padding:24px;
+  text-align:center;
+}
+
+.mol-arrow{
+  color:var(--gold);
+  font-size:1.5rem;
+  font-weight:300;
+}
+
+.mol-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.1rem;
+  color:var(--cream);
+  margin-bottom:6px;
+}
+
+.mol-temp{
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  letter-spacing:2px;
+  margin-bottom:12px;
+}
+
+.mol-desc{font-size:11px;color:var(--muted);}
+
+/* ══════════════════════════════════════
+   TEAM PAGE
+══════════════════════════════════════ */
+.team-page{
+  padding:100px 80px 100px;
+  max-width:1200px;
+  margin:0 auto;
+}
+
+.team-header{
+  margin-bottom:80px;
+  max-width:700px;
+}
+
+/* Mission strip */
+.mission-strip{
+  background:var(--surface);
+  border:1px solid var(--border-light);
+  padding:48px 56px;
+  margin-bottom:80px;
+  position:relative;
+  overflow:hidden;
+}
+
+.mission-strip::before{
+  content:'"';
+  position:absolute;
+  top:-40px;left:32px;
+  font-family:'Cormorant Garamond',serif;
+  font-size:200px;
+  color:rgba(212,166,58,0.06);
+  line-height:1;
+  pointer-events:none;
+}
+
+.mission-strip::after{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+  background:linear-gradient(90deg,var(--gold),transparent);
+}
+
+.mission-label{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin-bottom:20px;
+}
+
+.mission-text{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.7rem;
+  font-weight:300;
+  font-style:italic;
+  color:var(--cream);
+  line-height:1.6;
+  max-width:760px;
+}
+
+/* Team grid */
+.team-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  background:var(--border-light);
+  margin-bottom:80px;
+}
+
+.member-card{
+  background:var(--surface);
+  padding:36px 32px;
+  position:relative;
+  overflow:hidden;
+  transition:background 0.3s;
+}
+
+.member-card:hover{background:var(--surface2);}
+
+.member-card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+  background:var(--gold);
+  transform:scaleX(0);
+  transform-origin:left;
+  transition:transform 0.4s ease;
+}
+
+.member-card:hover::before{transform:scaleX(1);}
+
+.member-avatar{
+  width:56px;height:56px;
+  border-radius:50%;
+  margin-bottom:20px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;
+  border:1px solid var(--border-light);
+  background:var(--surface2);
+}
+
+.member-role{
+  font-family:'DM Mono',monospace;
+  font-size:8px;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin-bottom:8px;
+}
+
+.member-name{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.5rem;
+  font-weight:400;
+  color:var(--cream);
+  margin-bottom:12px;
+}
+
+.member-desc{
+  font-size:0.82rem;
+  line-height:1.8;
+  color:var(--muted);
+  margin-bottom:20px;
+}
+
+.member-skill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  letter-spacing:1.5px;
+  color:var(--warm);
+  text-transform:uppercase;
+}
+
+/* Process timeline */
+.process-section{margin-bottom:80px;}
+
+.process-steps{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:0;
+  margin-top:40px;
+  position:relative;
+}
+
+.process-steps::before{
+  content:'';
+  position:absolute;
+  top:24px;left:24px;right:24px;
+  height:1px;
+  background:linear-gradient(90deg,var(--gold),var(--border-light),var(--gold));
+}
+
+.process-step{
+  padding:0 20px;
+  padding-top:60px;
+  position:relative;
+}
+
+.process-dot{
+  position:absolute;
+  top:16px;left:24px;
+  width:18px;height:18px;
+  border-radius:50%;
+  background:var(--gold);
+  border:3px solid var(--bg);
+  box-shadow:0 0 0 1px var(--gold);
+}
+
+.proc-num{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  letter-spacing:2px;
+  color:var(--gold);
+  margin-bottom:12px;
+}
+
+.proc-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.2rem;
+  color:var(--cream);
+  margin-bottom:8px;
+}
+
+.proc-time{
+  font-family:'DM Mono',monospace;
+  font-size:8px;
+  color:var(--muted);
+  letter-spacing:2px;
+  margin-bottom:10px;
+  padding:3px 8px;
+  background:var(--surface);
+  display:inline-block;
+}
+
+.proc-desc{
+  font-size:0.8rem;
+  line-height:1.7;
+  color:var(--muted);
+}
+
+/* Awards / badges */
+.badges{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  background:var(--border-light);
+}
+
+.badge-item{
+  background:var(--surface);
+  padding:36px 32px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.badge-icon{
+  font-size:2rem;
+  margin-bottom:4px;
+}
+
+.badge-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.3rem;
+  font-weight:400;
+  color:var(--cream);
+}
+
+.badge-desc{
+  font-size:0.82rem;
+  color:var(--muted);
+  line-height:1.7;
+}
+
+/* ══ FOOTER ══ */
+footer{
+  border-top:1px solid var(--border-light);
+  padding:40px 80px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:relative;z-index:1;
+}
+
+.footer-brand{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.3rem;
+  font-weight:300;
+  color:var(--gold-light);
+  letter-spacing:2px;
+}
+
+.footer-sub{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  color:var(--muted);
+  letter-spacing:2px;
+  text-transform:uppercase;
+  margin-top:4px;
+}
+
+.footer-meta{
+  font-family:'DM Mono',monospace;
+  font-size:9px;
+  color:var(--muted);
+  letter-spacing:2px;
+  text-align:right;
+}
+
+/* ══ ANIMATIONS ══ */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(24px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+@keyframes fadeIn{
+  from{opacity:0}
+  to{opacity:1}
+}
+
+@keyframes mercRise{
+  from{height:0}
+}
+
+/* ══ RESPONSIVE ══ */
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;padding:80px 32px 60px;gap:40px;text-align:center;}
+  .hero-visual{display:none;}
+  .hero-stats{grid-template-columns:1fr;}
+  .thermo-layout{grid-template-columns:1fr;}
+  .principle-block{grid-template-columns:1fr;}
+  .steps{grid-template-columns:1fr 1fr;}
+  .crystal-grid{grid-template-columns:repeat(3,1fr);}
+  .team-grid{grid-template-columns:1fr;}
+  .process-steps{grid-template-columns:1fr;gap:32px;}
+  .process-steps::before{display:none;}
+  .badges{grid-template-columns:1fr;}
+  nav{padding:0 24px;}
+  .how-page,.team-page,.thermo-page{padding:100px 24px 60px;}
+  footer{flex-direction:column;gap:16px;text-align:center;padding:32px 24px;}
+  .molecule-row{grid-template-columns:1fr;gap:16px;}
+  .mol-arrow{transform:rotate(90deg);}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ NAV ══ -->
+<nav>
+  <div class="nav-brand" onclick="showPage('hero',this)">
+    <div class="nav-logo">🍫</div>
+    <div class="nav-name">ChocoTherm</div>
+  </div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('hero',this)">Başlangıç</button>
+    <button class="nav-btn" onclick="showPage('thermo',this)">Termometre</button>
+    <button class="nav-btn" onclick="showPage('how',this)">Nasıl Çalışır</button>
+    <button class="nav-btn" onclick="showPage('team',this)">Ekip</button>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════
+     HERO PAGE
+══════════════════════════════════════ -->
+<div id="page-hero" class="page active">
+
+  <div class="hero">
+    <div class="hero-bg"></div>
+
+    <!-- Left: Text -->
+    <div class="hero-left">
+      <div class="hero-eyebrow">Genç Mucitler İş Başında · Görev 1 · Çikolata Krizi</div>
+      <h1 class="hero-title">
+        Mükemmel<br>
+        çikolatanın<br>
+        <em>sırrı sıcaklıkta</em>
+      </h1>
+      <p class="hero-subtitle">Şef Pâte için tasarlanan hassas termometre</p>
+      <p class="hero-desc">
+        ChocoTherm Pro, kakao yağındaki kristalizasyon sürecini hassas sıcaklık bölgeleriyle
+        görselleştirir. Artık her temperleme adımı kusursuz; mat çikolata tarihte kalıyor.
+      </p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="showPage('thermo',document.querySelectorAll('.nav-btn')[1])">
+          Termometreyi Aç
+        </button>
+        <button class="btn-ghost" onclick="showPage('how',document.querySelectorAll('.nav-btn')[2])">
+          Nasıl Çalışır →
+        </button>
+      </div>
+
+      <!-- Stats -->
+      <div class="hero-stats">
+        <div class="stat-item" data-index="01">
+          <div class="stat-value">±0.1</div>
+          <div class="stat-label">°C Hassasiyet</div>
+        </div>
+        <div class="stat-item" data-index="02">
+          <div class="stat-value">5</div>
+          <div class="stat-label">Faz Bölgesi</div>
+        </div>
+        <div class="stat-item" data-index="03">
+          <div class="stat-value">29°</div>
+          <div class="stat-label">Temperleme Başlangıcı</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Visual thermometer -->
+    <div class="hero-visual">
+      <div class="hero-thermo-wrap">
+        <div class="hero-glow"></div>
+        <svg viewBox="0 0 200 500" xmlns="http://www.w3.org/2000/svg" style="width:200px;height:500px;filter:drop-shadow(0 20px 60px rgba(212,166,58,0.2))">
+          <defs>
+            <linearGradient id="tubeGlass" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="rgba(245,237,216,0.05)"/>
+              <stop offset="30%" stop-color="rgba(245,237,216,0.12)"/>
+              <stop offset="100%" stop-color="rgba(245,237,216,0.03)"/>
+            </linearGradient>
+            <linearGradient id="heroMerc" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#8B3A00"/>
+              <stop offset="40%" stop-color="#D4A63A"/>
+              <stop offset="100%" stop-color="#E8C96A"/>
+            </linearGradient>
+            <radialGradient id="heroBulb" cx="38%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#E8C96A"/>
+              <stop offset="100%" stop-color="#8B3A00"/>
+            </radialGradient>
+            <clipPath id="heroClip">
+              <rect x="90" y="40" width="20" height="360" rx="10"/>
+            </clipPath>
+          </defs>
+
+          <!-- Zone colored background bands -->
+          <g clip-path="url(#heroClip)">
+            <rect x="90" y="40" width="20" height="72" fill="#C0392B" opacity="0.35"/>
+            <rect x="90" y="112" width="20" height="64" fill="#D4620A" opacity="0.35"/>
+            <rect x="90" y="176" width="20" height="90" fill="#D4A63A" opacity="0.45"/>
+            <rect x="90" y="266" width="20" height="64" fill="#2E8B57" opacity="0.35"/>
+            <rect x="90" y="330" width="20" height="70" fill="#2471A3" opacity="0.35"/>
+          </g>
+
+          <!-- Tube glass body -->
+          <rect x="90" y="40" width="20" height="360" rx="10" fill="url(#tubeGlass)" stroke="rgba(212,166,58,0.25)" stroke-width="1.5"/>
+
+          <!-- Mercury fill - animated -->
+          <g clip-path="url(#heroClip)">
+            <rect x="93" y="180" width="14" height="222" rx="5" fill="url(#heroMerc)" opacity="0.9">
+              <animate attributeName="y" from="400" to="180" dur="2s" fill="freeze" calcMode="spline" keySplines="0.4 0 0.2 1"/>
+              <animate attributeName="height" from="2" to="222" dur="2s" fill="freeze" calcMode="spline" keySplines="0.4 0 0.2 1"/>
+            </rect>
+          </g>
+
+          <!-- Glass reflection -->
+          <rect x="92" y="42" width="4" height="358" rx="2" fill="rgba(255,255,255,0.08)"/>
+
+          <!-- Scale ticks -->
+          <line x1="78" y1="44" x2="89" y2="44" stroke="rgba(212,166,58,0.6)" stroke-width="1"/>
+          <text x="74" y="47" text-anchor="end" font-family="DM Mono" font-size="9" fill="rgba(212,166,58,0.6)">60°</text>
+          <line x1="78" y1="116" x2="89" y2="116" stroke="rgba(240,232,214,0.3)" stroke-width="1"/>
+          <text x="74" y="119" text-anchor="end" font-family="DM Mono" font-size="9" fill="rgba(240,232,214,0.3)">40°</text>
+          <line x1="78" y1="178" x2="89" y2="178" stroke="rgba(212,166,58,0.8)" stroke-width="1.5"/>
+          <text x="74" y="181" text-anchor="end" font-family="DM Mono" font-size="9" fill="rgba(212,166,58,0.8)">29°</text>
+          <line x1="78" y1="266" x2="89" y2="266" stroke="rgba(240,232,214,0.3)" stroke-width="1"/>
+          <text x="74" y="269" text-anchor="end" font-family="DM Mono" font-size="9" fill="rgba(240,232,214,0.3)">20°</text>
+          <line x1="78" y1="400" x2="89" y2="400" stroke="rgba(240,232,214,0.3)" stroke-width="1"/>
+          <text x="74" y="403" text-anchor="end" font-family="DM Mono" font-size="9" fill="rgba(240,232,214,0.3)">10°</text>
+
+          <!-- Zone labels right -->
+          <text x="115" y="80" font-family="DM Mono" font-size="7" fill="#C0392B" letter-spacing="1">ERİME</text>
+          <text x="115" y="148" font-family="DM Mono" font-size="7" fill="#D4620A" letter-spacing="1">SICAK</text>
+          <text x="115" y="230" font-family="DM Mono" font-size="7" fill="#D4A63A" letter-spacing="1">TEMPER ✦</text>
+          <text x="115" y="310" font-family="DM Mono" font-size="7" fill="#2E8B57" letter-spacing="1">KRİSTAL</text>
+          <text x="115" y="375" font-family="DM Mono" font-size="7" fill="#2471A3" letter-spacing="1">SERT</text>
+
+          <!-- Bulb -->
+          <circle cx="100" cy="430" r="30" fill="url(#heroBulb)" stroke="rgba(212,166,58,0.4)" stroke-width="1.5"/>
+          <circle cx="91" cy="422" r="7" fill="white" opacity="0.12"/>
+
+          <!-- Temperature readout -->
+          <rect x="20" y="155" width="60" height="32" rx="2" fill="rgba(21,14,8,0.9)" stroke="rgba(212,166,58,0.3)" stroke-width="1"/>
+          <text x="50" y="175" text-anchor="middle" font-family="DM Mono" font-size="14" fill="#D4A63A" font-weight="500">31.5°C</text>
+
+          <!-- Needle pointing to temp -->
+          <line x1="80" y1="171" x2="88" y2="178" stroke="#D4A63A" stroke-width="1.5"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Marquee -->
+  <div class="marquee-strip">
+    <div class="marquee-track">
+      <div class="marquee-item">Hassas Sıcaklık Ölçümü<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Kakao Yağı Kristalizasyonu<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Tip V Kristal Bölgesi<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Sıvı Genleşmesi İlkesi<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Profesyonel Temperleme<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Parlak Çikolata Garantisi<span class="marquee-sep">✦</span></div>
+      <!-- Duplicate for seamless loop -->
+      <div class="marquee-item">Hassas Sıcaklık Ölçümü<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Kakao Yağı Kristalizasyonu<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Tip V Kristal Bölgesi<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Sıvı Genleşmesi İlkesi<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Profesyonel Temperleme<span class="marquee-sep">✦</span></div>
+      <div class="marquee-item">Parlak Çikolata Garantisi<span class="marquee-sep">✦</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     THERMOMETER PAGE
+══════════════════════════════════════ -->
+<div id="page-thermo" class="page">
+<div class="thermo-page">
+
+  <div class="page-header">
+    <h2 class="page-title">Çikolata<br><em>Termometresi</em></h2>
+    <div class="page-meta">Ölçüm Cihazı v2.0<br>Gerçek Zamanlı Faz Analizi</div>
+  </div>
+
+  <div class="thermo-layout">
+
+    <!-- THERMOMETER CARD -->
+    <div class="thermo-card">
+      <div class="thermo-eyebrow">Ölçüm Cihazı</div>
+
+      <!-- Big readout -->
+      <div class="big-temp-display">
+        <div class="big-temp" id="tempVal">27.0</div>
+        <div class="big-temp-unit">Derece Celsius</div>
+      </div>
+
+      <!-- Phase chip -->
+      <div class="phase-chip" id="phaseChip">
+        <div class="chip-pulse" id="chipDot" style="background:#D4A63A"></div>
+        <span id="chipText">TEMPERLEME ✦</span>
+      </div>
+
+      <!-- SVG Thermometer -->
+      <div class="thermo-svg-wrap">
+        <svg id="thermoSVG" viewBox="0 0 160 360" xmlns="http://www.w3.org/2000/svg" style="width:140px;height:auto">
+          <defs>
+            <linearGradient id="mercGrad2" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#8B3A00"/>
+              <stop offset="50%" stop-color="#D4A63A"/>
+              <stop offset="100%" stop-color="#E8C96A"/>
+            </linearGradient>
+            <radialGradient id="bulbGrad2" cx="38%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#E8C96A" id="bulbLight"/>
+              <stop offset="100%" stop-color="#8B3A00"/>
+            </radialGradient>
+            <clipPath id="tubeClip2">
+              <rect x="65" y="22" width="18" height="256" rx="9"/>
+            </clipPath>
+          </defs>
+
+          <!-- Zone bands (background) -->
+          <g clip-path="url(#tubeClip2)">
+            <rect x="65" y="22" width="18" height="50" fill="#C0392B" opacity="0.3"/>
+            <rect x="65" y="72" width="18" height="42" fill="#D4620A" opacity="0.3"/>
+            <rect x="65" y="114" width="18" height="72" fill="#D4A63A" opacity="0.4"/>
+            <rect x="65" y="186" width="18" height="48" fill="#2E8B57" opacity="0.3"/>
+            <rect x="65" y="234" width="18" height="44" fill="#2471A3" opacity="0.3"/>
+          </g>
+
+          <!-- Mercury fill -->
+          <g clip-path="url(#tubeClip2)">
+            <rect id="mercuryFill" x="68" y="278" width="12" height="0" rx="4" fill="url(#mercGrad2)"/>
+          </g>
+
+          <!-- Tube glass -->
+          <rect x="65" y="22" width="18" height="256" rx="9" fill="none" stroke="rgba(212,166,58,0.3)" stroke-width="1.5"/>
+          <!-- Glass shimmer -->
+          <rect x="67" y="24" width="4" height="252" rx="2" fill="rgba(255,255,255,0.06)"/>
+
+          <!-- Scale ticks -->
+          <line x1="52" y1="26" x2="64" y2="26" stroke="rgba(212,166,58,0.6)" stroke-width="1"/>
+          <text x="49" y="29" text-anchor="end" font-family="DM Mono" font-size="8" fill="rgba(212,166,58,0.6)">60°</text>
+          <line x1="55" y1="50" x2="64" y2="50" stroke="rgba(240,232,214,0.3)" stroke-width="0.8"/>
+          <text x="52" y="53" text-anchor="end" font-family="DM Mono" font-size="7" fill="rgba(240,232,214,0.25)">50°</text>
+          <line x1="52" y1="74" x2="64" y2="74" stroke="rgba(240,232,214,0.4)" stroke-width="1"/>
+          <text x="49" y="77" text-anchor="end" font-family="DM Mono" font-size="8" fill="rgba(240,232,214,0.35)">40°</text>
+          <line x1="52" y1="116" x2="64" y2="116" stroke="rgba(212,166,58,0.8)" stroke-width="1.2"/>
+          <text x="49" y="119" text-anchor="end" font-family="DM Mono" font-size="8" fill="rgba(212,166,58,0.9)">29°</text>
+          <line x1="52" y1="188" x2="64" y2="188" stroke="rgba(240,232,214,0.35)" stroke-width="1"/>
+          <text x="49" y="191" text-anchor="end" font-family="DM Mono" font-size="8" fill="rgba(240,232,214,0.3)">20°</text>
+          <line x1="52" y1="236" x2="64" y2="236" stroke="rgba(240,232,214,0.3)" stroke-width="1"/>
+          <text x="49" y="239" text-anchor="end" font-family="DM Mono" font-size="8" fill="rgba(240,232,214,0.25)">10°</text>
+
+          <!-- Zone labels right side -->
+          <text x="88" y="50" font-family="DM Mono" font-size="6" fill="#C0392B" letter-spacing="0.5">ERİME</text>
+          <text x="88" y="98" font-family="DM Mono" font-size="6" fill="#D4620A" letter-spacing="0.5">SICAK</text>
+          <text x="88" y="150" font-family="DM Mono" font-size="6" fill="#D4A63A" letter-spacing="0.5">TEMPER</text>
+          <text x="88" y="215" font-family="DM Mono" font-size="6" fill="#2E8B57" letter-spacing="0.5">KRİSTAL</text>
+          <text x="88" y="260" font-family="DM Mono" font-size="6" fill="#2471A3" letter-spacing="0.5">SERT</text>
+
+          <!-- Needle marker -->
+          <polygon id="needleMarker" points="64,226 56,221 56,231" fill="#D4A63A"/>
+
+          <!-- Bulb -->
+          <circle cx="74" cy="306" r="24" fill="url(#bulbGrad2)" stroke="rgba(212,166,58,0.4)" stroke-width="1.5"/>
+          <circle cx="67" cy="300" r="5" fill="white" opacity="0.15"/>
+        </svg>
+      </div>
+
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls-area">
+
+      <!-- Slider panel -->
+      <div class="panel">
+        <div class="panel-label">Sıcaklık Kontrolü</div>
+        <div class="slider-wrap">
+          <input type="range" id="tempSlider" min="10" max="60" step="0.5" value="27"/>
+          <div class="slider-labels">
+            <span>10°C</span>
+            <span>20°C</span>
+            <span>30°C</span>
+            <span>40°C</span>
+            <span>50°C</span>
+            <span>60°C</span>
+          </div>
+        </div>
+        <div class="zone-bar" style="margin-top:20px">
+          <div class="zone-cursor" id="zoneCursor" style="left:34%"></div>
+        </div>
+      </div>
+
+      <!-- Presets -->
+      <div class="panel">
+        <div class="panel-label">Hızlı Noktalar</div>
+        <div class="preset-grid">
+          <div class="preset-btn" onclick="setTemp(16)">
+            <div class="p-temp">16°</div>
+            <div class="p-label">Buzdolabı</div>
+          </div>
+          <div class="preset-btn" onclick="setTemp(27)">
+            <div class="p-temp">27°</div>
+            <div class="p-label">Soğuma</div>
+          </div>
+          <div class="preset-btn" onclick="setTemp(31.5)">
+            <div class="p-temp">31.5°</div>
+            <div class="p-label">✦ Temper</div>
+          </div>
+          <div class="preset-btn" onclick="setTemp(47)">
+            <div class="p-temp">47°</div>
+            <div class="p-label">Eritme</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase table -->
+      <div class="panel">
+        <div class="panel-label">Çikolata Faz Tablosu</div>
+        <table class="phase-table">
+          <tbody>
+            <tr id="row-cold" onclick="setTemp(15)">
+              <td style="width:6px"><div class="color-bar" style="background:#2471A3"></div></td>
+              <td class="td-temp">10–20°C</td>
+              <td class="td-name">Sertleşme</td>
+              <td class="td-note">Katı, kırılgan yapı</td>
+              <td style="text-align:right"><span class="status-tag" style="color:#2471A3;border-color:#2471A3">AKTİF</span></td>
+            </tr>
+            <tr id="row-crystal" onclick="setTemp(25)">
+              <td><div class="color-bar" style="background:#2E8B57"></div></td>
+              <td class="td-temp">20–29°C</td>
+              <td class="td-name">Kristalizasyon</td>
+              <td class="td-note">Parlak, stabil</td>
+              <td style="text-align:right"><span class="status-tag" style="color:#2E8B57;border-color:#2E8B57">AKTİF</span></td>
+            </tr>
+            <tr id="row-temper" onclick="setTemp(31.5)">
+              <td><div class="color-bar" style="background:#D4A63A"></div></td>
+              <td class="td-temp">29–34°C</td>
+              <td class="td-name">Temperleme ✦</td>
+              <td class="td-note">İdeal çalışma bölgesi</td>
+              <td style="text-align:right"><span class="status-tag" style="color:#D4A63A;border-color:#D4A63A">AKTİF</span></td>
+            </tr>
+            <tr id="row-warm" onclick="setTemp(37)">
+              <td><div class="color-bar" style="background:#D4620A"></div></td>
+              <td class="td-temp">34–40°C</td>
+              <td class="td-name">Isınma</td>
+              <td class="td-note">Mat sonuç riski</td>
+              <td style="text-align:right"><span class="status-tag" style="color:#D4620A;border-color:#D4620A">AKTİF</span></td>
+            </tr>
+            <tr id="row-hot" onclick="setTemp(50)">
+              <td><div class="color-bar" style="background:#C0392B"></div></td>
+              <td class="td-temp">40–60°C</td>
+              <td class="td-name">Tam Erime</td>
+              <td class="td-note">Kristal yapı bozulur</td>
+              <td style="text-align:right"><span class="status-tag" style="color:#C0392B;border-color:#C0392B">AKTİF</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     HOW IT WORKS PAGE
+══════════════════════════════════════ -->
+<div id="page-how" class="page">
+<div class="how-page">
+
+  <div class="how-header">
+    <div class="section-num">Bölüm 01 — Bilim</div>
+    <h2 class="section-h">Termometre<br>Nasıl Çalışır?</h2>
+    <p class="section-lead">
+      ChocoTherm Pro, sıvı genleşmesi ilkesiyle çalışır. Isı arttıkça sıvı genleşir ve dar cam tüpün içinde
+      yükselir — bu yükseliş bize tam sıcaklığı verir.
+    </p>
+  </div>
+
+  <!-- Principle 1: Thermal expansion -->
+  <div class="principle-block">
+    <div>
+      <div class="p-eyebrow">Temel Fizik</div>
+      <h3 class="p-title">Isısal Genleşme</h3>
+      <p class="p-body">
+        Her madde ısındığında genleşir. Termometrelerdeki renkli sıvı, ısı aldığında
+        molekülleri hızlanır ve birbirine daha fazla yer açmak için hareket ederler.
+        Bu genleşme sıvının hacmini artırır.
+        <br><br>
+        Sıvı, dışarı çıkacak tek yeri olan dar cam tüp içinde yukarı doğru yükselir.
+        Tüp ne kadar inceyse, küçük bir sıcaklık farkı bile sıvıyı çok daha belirgin
+        şekilde hareket ettirir — bu da ölçümü hassas kılar.
+      </p>
+      <div class="p-formula">
+        Isısal Genleşme Formülü:<br>
+        ΔV = V₀ · β · ΔT<br><br>
+        β = Genleşme katsayısı<br>
+        ΔT = Sıcaklık değişimi<br>
+        V₀ = Başlangıç hacmi
+      </div>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border-light);padding:32px;text-align:center">
+      <svg viewBox="0 0 280 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto">
+        <!-- COLD thermometer -->
+        <text x="66" y="16" text-anchor="middle" font-family="DM Mono" font-size="9" fill="#2471A3" letter-spacing="2">SOĞUK</text>
+        <rect x="56" y="24" width="20" height="200" rx="10" fill="rgba(36,113,163,0.08)" stroke="rgba(212,166,58,0.25)" stroke-width="1.5"/>
+        <clipPath id="c1"><rect x="59" y="26" width="14" height="196" rx="7"/></clipPath>
+        <g clip-path="url(#c1)">
+          <rect x="59" y="160" width="14" height="62" fill="#2471A3" opacity="0.75"/>
+        </g>
+        <circle cx="66" cy="244" r="18" fill="#2471A3" opacity="0.75" stroke="rgba(212,166,58,0.3)" stroke-width="1.5"/>
+        <text x="66" y="275" text-anchor="middle" font-family="DM Mono" font-size="8" fill="rgba(240,232,214,0.4)">Moleküller yavaş</text>
+        <!-- slow molecules -->
+        <circle cx="63" cy="168" r="2.5" fill="#2471A3" opacity="0.6"/>
+        <circle cx="68" cy="180" r="2.5" fill="#2471A3" opacity="0.6"/>
+        <circle cx="64" cy="192" r="2.5" fill="#2471A3" opacity="0.6"/>
+
+        <!-- Arrow -->
+        <text x="140" y="138" text-anchor="middle" font-family="DM Mono" font-size="22" fill="#D4A63A">→</text>
+        <text x="140" y="154" text-anchor="middle" font-family="DM Mono" font-size="9" fill="#D4A63A" letter-spacing="2">ISI</text>
+
+        <!-- HOT thermometer -->
+        <text x="194" y="16" text-anchor="middle" font-family="DM Mono" font-size="9" fill="#C0392B" letter-spacing="2">SICAK</text>
+        <rect x="184" y="24" width="20" height="200" rx="10" fill="rgba(192,57,43,0.08)" stroke="rgba(212,166,58,0.25)" stroke-width="1.5"/>
+        <clipPath id="c2"><rect x="187" y="26" width="14" height="196" rx="7"/></clipPath>
+        <g clip-path="url(#c2)">
+          <rect x="187" y="50" width="14" height="172" fill="#C0392B" opacity="0.75"/>
+        </g>
+        <circle cx="194" cy="244" r="18" fill="#C0392B" opacity="0.8" stroke="rgba(212,166,58,0.3)" stroke-width="1.5"/>
+        <text x="194" y="275" text-anchor="middle" font-family="DM Mono" font-size="8" fill="rgba(240,232,214,0.4)">Moleküller hızlı</text>
+        <!-- fast molecules with movement arrows -->
+        <circle cx="189" cy="80" r="2.5" fill="#C0392B" opacity="0.7"/>
+        <circle cx="196" cy="66" r="2.5" fill="#C0392B" opacity="0.7"/>
+        <circle cx="190" cy="102" r="2.5" fill="#C0392B" opacity="0.7"/>
+        <circle cx="198" cy="90" r="2.5" fill="#C0392B" opacity="0.7"/>
+        <line x1="189" y1="78" x2="187" y2="68" stroke="#C0392B" stroke-width="1" opacity="0.5"/>
+        <line x1="196" y1="64" x2="198" y2="54" stroke="#C0392B" stroke-width="1" opacity="0.5"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Principle 2: Tempering -->
+  <div class="principle-block rev">
+    <div>
+      <div class="p-eyebrow">Neden Kritik?</div>
+      <h3 class="p-title">Kakao Yağı Kristalleri</h3>
+      <p class="p-body">
+        Çikolata içindeki kakao yağı, farklı sıcaklıklarda farklı kristal yapılar oluşturur.
+        6 farklı kristal tipi (I–VI) vardır. Yalnızca <strong style="color:var(--gold-light)">Tip V kristali</strong>,
+        çikolataya parlak görünüm, sert doku ve ağızda güzel bir erime hissi verir.
+        <br><br>
+        Temperleme işlemi; çikolatayı eritip belirli sıcaklık adımlarından geçirerek yalnızca
+        istenen Tip V kristallerinin oluşmasını sağlar. ChocoTherm Pro tam da bu kritik
+        geçişleri hassasiyetle gösterir.
+      </p>
+      <div class="p-formula">
+        Tip V Kristal Bölgesi: 29 – 32°C<br><br>
+        Bu bölgede soğuyan çikolata:<br>
+        ✓ Parlak yüzey kazanır<br>
+        ✓ Tok ses çıkararak kırılır<br>
+        ✓ Sert ve uzun ömürlü olur
+      </div>
+    </div>
+    <!-- Crystal types -->
+    <div>
+      <div class="crystal-grid">
+        <div class="crystal-card">
+          <div class="crystal-type" style="color:rgba(240,232,214,0.3)">I</div>
+          <div class="crystal-temp">17°C</div>
+          <div class="crystal-desc">Çok yumuşak, kötü</div>
+        </div>
+        <div class="crystal-card">
+          <div class="crystal-type" style="color:rgba(240,232,214,0.4)">II</div>
+          <div class="crystal-temp">23°C</div>
+          <div class="crystal-desc">Yumuşak, kırılgan</div>
+        </div>
+        <div class="crystal-card">
+          <div class="crystal-type" style="color:rgba(240,232,214,0.5)">III</div>
+          <div class="crystal-temp">26°C</div>
+          <div class="crystal-desc">Orta sertlik</div>
+        </div>
+        <div class="crystal-card">
+          <div class="crystal-type" style="color:rgba(240,232,214,0.6)">IV</div>
+          <div class="crystal-temp">28°C</div>
+          <div class="crystal-desc">Sert ama mat</div>
+        </div>
+        <div class="crystal-card featured">
+          <div class="crystal-type" style="color:var(--gold-light)">V</div>
+          <div class="crystal-temp">29–32°C</div>
+          <div class="crystal-desc">Parlak, mükemmel</div>
+        </div>
+        <div class="crystal-card">
+          <div class="crystal-type" style="color:#C0392B">VI</div>
+          <div class="crystal-temp">36°C</div>
+          <div class="crystal-desc">Çok sert, gri leke</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tempering steps -->
+  <div class="steps-section">
+    <div class="section-num">Bölüm 02 — Süreç</div>
+    <h3 class="p-title">Temperleme Adımları</h3>
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <div class="step-title">Eritme</div>
+        <div class="step-temp">45 – 50°C</div>
+        <div class="step-text">Çikolata tamamen eritilir. Tüm kristal yapılar bozulur, sıfırdan başlanır.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <div class="step-title">Soğutma</div>
+        <div class="step-temp">27 – 28°C</div>
+        <div class="step-text">Mermer üzerinde 27°C'ye soğutulur. Tip IV ve V kristalleri oluşmaya başlar.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <div class="step-title">Isıtma ✦</div>
+        <div class="step-temp">31 – 32°C</div>
+        <div class="step-text">En kritik adım. Yalnızca Tip V kalır, istenmeyen kristaller erir. Termometresiz yapılamaz.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">04</div>
+        <div class="step-title">Kalıplama</div>
+        <div class="step-temp">16 – 18°C</div>
+        <div class="step-text">Kalıba dökülen çikolata soğutulur. Sonuç: parlak yüzey, tok ses, enfes kıvam.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Molecule states -->
+  <div>
+    <div class="section-num">Bölüm 03 — Görselleştirme</div>
+    <h3 class="p-title">Sıcaklığa Göre Çikolata</h3>
+    <div class="molecule-row">
+      <div class="mol-card">
+        <svg viewBox="0 0 80 60" style="width:80px;height:60px;margin-bottom:12px">
+          <line x1="8" y1="10" x2="72" y2="10" stroke="#2471A3" stroke-width="0.8" opacity="0.4"/>
+          <line x1="8" y1="30" x2="72" y2="30" stroke="#2471A3" stroke-width="0.8" opacity="0.4"/>
+          <line x1="8" y1="50" x2="72" y2="50" stroke="#2471A3" stroke-width="0.8" opacity="0.4"/>
+          <circle cx="8" cy="10" r="5" fill="#2471A3"/><circle cx="40" cy="10" r="5" fill="#2471A3"/><circle cx="72" cy="10" r="5" fill="#2471A3"/>
+          <circle cx="8" cy="30" r="5" fill="#2471A3"/><circle cx="40" cy="30" r="5" fill="#2471A3"/><circle cx="72" cy="30" r="5" fill="#2471A3"/>
+          <circle cx="8" cy="50" r="5" fill="#2471A3"/><circle cx="40" cy="50" r="5" fill="#2471A3"/><circle cx="72" cy="50" r="5" fill="#2471A3"/>
+        </svg>
+        <div class="mol-title">Katı</div>
+        <div class="mol-temp" style="color:#2471A3">≤ 20°C</div>
+        <div class="mol-desc">Düzenli kristal örgü</div>
+      </div>
+      <div class="mol-arrow">→</div>
+      <div class="mol-card" style="border-color:var(--gold);background:rgba(212,166,58,0.05)">
+        <svg viewBox="0 0 80 60" style="width:80px;height:60px;margin-bottom:12px">
+          <circle cx="10" cy="12" r="5" fill="#D4A63A"/><circle cx="36" cy="10" r="5" fill="#D4A63A"/><circle cx="66" cy="13" r="5" fill="#D4A63A"/>
+          <circle cx="8" cy="32" r="5" fill="#D4A63A"/><circle cx="40" cy="30" r="5" fill="#D4A63A"/><circle cx="70" cy="33" r="5" fill="#D4A63A"/>
+          <circle cx="12" cy="50" r="5" fill="#D4A63A"/><circle cx="42" cy="48" r="5" fill="#D4A63A"/><circle cx="68" cy="51" r="5" fill="#D4A63A"/>
+          <line x1="10" y1="12" x2="36" y2="10" stroke="#D4A63A" stroke-width="0.8" opacity="0.5"/>
+          <line x1="36" y1="10" x2="66" y2="13" stroke="#D4A63A" stroke-width="0.8" opacity="0.5"/>
+        </svg>
+        <div class="mol-title">Temperleme ✦</div>
+        <div class="mol-temp" style="color:#D4A63A">29–32°C</div>
+        <div class="mol-desc">Tip V kristaller oluşuyor</div>
+      </div>
+      <div class="mol-arrow">→</div>
+      <div class="mol-card">
+        <svg viewBox="0 0 80 60" style="width:80px;height:60px;margin-bottom:12px">
+          <circle cx="18" cy="9" r="5" fill="#C0392B"/><circle cx="55" cy="14" r="5" fill="#C0392B"/>
+          <circle cx="8" cy="34" r="5" fill="#C0392B"/><circle cx="44" cy="24" r="5" fill="#C0392B"/>
+          <circle cx="68" cy="40" r="5" fill="#C0392B"/><circle cx="22" cy="52" r="5" fill="#C0392B"/>
+          <circle cx="60" cy="8" r="5" fill="#C0392B"/><circle cx="35" cy="46" r="5" fill="#C0392B"/>
+        </svg>
+        <div class="mol-title">Sıvı</div>
+        <div class="mol-temp" style="color:#C0392B">≥ 40°C</div>
+        <div class="mol-desc">Kristal yapı yok</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     TEAM PAGE
+══════════════════════════════════════ -->
+<div id="page-team" class="page">
+<div class="team-page">
+
+  <div class="team-header">
+    <div class="section-num">Ekibimiz</div>
+    <h2 class="section-h">Genç Mucitler</h2>
+    <p class="section-lead">
+      Şef Pâte'nin çikolata krizini çözmek için bir araya gelen dört mucit.
+      Farklı yetenekler, ortak bir hedef: mükemmel çikolata.
+    </p>
+  </div>
+
+  <!-- Mission quote -->
+  <div class="mission-strip">
+    <div class="mission-label">Misyonumuz</div>
+    <div class="mission-text">
+      "Sıradan bir termometre yapmak yerine, çikolatanın bilimini anlayan,
+      Şef Pâte'nin elinde gerçek bir alet gibi hissettiren bir cihaz tasarladık."
+    </div>
+  </div>
+
+  <!-- Team members -->
+  <div class="team-grid">
+    <div class="member-card">
+      <div class="member-avatar">🔬</div>
+      <div class="member-role">Baş Tasarımcı</div>
+      <div class="member-name">Ekip Üyesi 1</div>
+      <div class="member-desc">
+        Termometrenin SVG tasarımını ve sıcaklık bölgelerinin görselleştirmesini üstlendi.
+        Fizik bilgisini tasarıma dönüştürdü.
+      </div>
+      <div class="member-skill">✦ Görsel Tasarım</div>
+    </div>
+    <div class="member-card">
+      <div class="member-avatar">⚗️</div>
+      <div class="member-role">Bilim Uzmanı</div>
+      <div class="member-name">Ekip Üyesi 2</div>
+      <div class="member-desc">
+        Kakao yağı kristalizasyonunu araştırdı. Tip V kristalinin neden bu kadar
+        özel olduğunu açıkladı. Faz tablosunu hazırladı.
+      </div>
+      <div class="member-skill">✦ Bilim Araştırması</div>
+    </div>
+    <div class="member-card">
+      <div class="member-avatar">💻</div>
+      <div class="member-role">Kod & Etkileşim</div>
+      <div class="member-name">Ekip Üyesi 3</div>
+      <div class="member-desc">
+        İnteraktif termometre kontrollerini kodladı. Sıcaklık sürükleyicisini ve
+        faz göstergelerini hayata geçirdi.
+      </div>
+      <div class="member-skill">✦ Yazılım Geliştirme</div>
+    </div>
+  </div>
+
+  <!-- Design process -->
+  <div class="process-section">
+    <div class="section-num">Bölüm 01 — Süreç</div>
+    <h3 class="p-title">Tasarım Sürecimiz</h3>
+    <div class="process-steps">
+      <div class="process-step">
+        <div class="process-dot"></div>
+        <div class="proc-num">— 01</div>
+        <div class="proc-title">Problemi Anladık</div>
+        <div class="proc-time">10 Dakika</div>
+        <div class="proc-desc">Şef Pâte'nin ihtiyaçlarını tartıştık. Temperlemenin neden hassas olduğunu araştırdık.</div>
+      </div>
+      <div class="process-step">
+        <div class="process-dot"></div>
+        <div class="proc-num">— 02</div>
+        <div class="proc-title">Beyin Fırtınası</div>
+        <div class="proc-time">15 Dakika</div>
+        <div class="proc-desc">10'dan fazla fikir ürettik. Renkli faz bölgeli termometre fikrinde buluştuk.</div>
+      </div>
+      <div class="process-step">
+        <div class="process-dot"></div>
+        <div class="proc-num">— 03</div>
+        <div class="proc-title">Prototip</div>
+        <div class="proc-time">30 Dakika</div>
+        <div class="proc-desc">Kağıt prototipten dijital tasarıma geçtik. Her faz bölgesi ayrıntılandı.</div>
+      </div>
+      <div class="process-step">
+        <div class="process-dot"></div>
+        <div class="proc-num">— 04</div>
+        <div class="proc-title">Sunum</div>
+        <div class="proc-time">15 Dakika</div>
+        <div class="proc-desc">İnteraktif demo hazırladık. ChocoTherm Pro hayata geçti.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Why us / badges -->
+  <div>
+    <div class="section-num">Bölüm 02 — Neden Biz?</div>
+    <h3 class="p-title" style="margin-bottom:32px">ChocoTherm Pro'nun Farkı</h3>
+    <div class="badges">
+      <div class="badge-item">
+        <div class="badge-icon">🎯</div>
+        <div class="badge-title">Hassas Faz Bölgeleri</div>
+        <div class="badge-desc">5 farklı renk bölgesiyle şef tam olarak hangi faz de olduğunu bir bakışta görür. Normal termometrelerde bu yoktur.</div>
+      </div>
+      <div class="badge-item">
+        <div class="badge-icon">🔴</div>
+        <div class="badge-title">Anlık Uyarı Sistemi</div>
+        <div class="badge-desc">Sıcaklık tehlikeli bölgeye girdiğinde renk ve etiket değişerek şefi uyarır. Hata yapmak artık çok zor.</div>
+      </div>
+      <div class="badge-item">
+        <div class="badge-icon">✦</div>
+        <div class="badge-title">Temperleme Odaklı</div>
+        <div class="badge-desc">Sadece sıcaklık ölçmüyor; hangi sıcaklıkta ne yapılacağını da gösteriyor. Şef için özelleştirilmiş tasarım.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div>
+    <div class="footer-brand">ChocoTherm Pro</div>
+    <div class="footer-sub">Şef Pâte'nin Çikolata Termometresi</div>
+  </div>
+  <div class="footer-meta">
+    ALKEV Özel Anadolu ve Fen Lisesi<br>
+    Hazırlık Sınıfı · Fen Bilimleri Uygulamaları<br>
+    Performans Görevi 1 · 2025–2026
+  </div>
+</footer>
+
+<script>
+/* ── Phase definitions ── */
+const phases = [
+  { id:'row-cold',    min:10,  max:20, color:'#2471A3', bg:'rgba(36,113,163,0.1)',  border:'#2471A3', label:'SERTLEŞME' },
+  { id:'row-crystal', min:20,  max:29, color:'#2E8B57', bg:'rgba(46,139,87,0.1)',   border:'#2E8B57', label:'KRİSTALİZASYON' },
+  { id:'row-temper',  min:29,  max:34, color:'#D4A63A', bg:'rgba(212,166,58,0.08)', border:'#D4A63A', label:'TEMPERLEME ✦' },
+  { id:'row-warm',    min:34,  max:40, color:'#D4620A', bg:'rgba(212,98,10,0.1)',   border:'#D4620A', label:'ISINMA' },
+  { id:'row-hot',     min:40,  max:61, color:'#C0392B', bg:'rgba(192,57,43,0.1)',   border:'#C0392B', label:'TAM ERİME' }
+];
+
+function getPhase(t) {
+  return phases.find(p => t >= p.min && t < p.max) || phases[phases.length-1];
+}
+
+/* Tube mapping: 10°C → y=278, 60°C → y=26, range=252px over 50° */
+function tempToY(t) { return 278 - ((t - 10) / 50) * 252; }
+function tempToH(t)  { return Math.max(0, Math.min(252, ((t - 10) / 50) * 252)); }
+
+function updateUI(t) {
+  t = parseFloat(t);
+  const phase = getPhase(t);
+
+  /* Temperature display */
+  document.getElementById('tempVal').textContent = t.toFixed(1);
+
+  /* Mercury */
+  const h = tempToH(t);
+  const rect = document.getElementById('mercuryFill');
+  rect.setAttribute('y', 278 - h);
+  rect.setAttribute('height', h);
+
+  /* Needle */
+  const ny = tempToY(t);
+  document.getElementById('needleMarker').setAttribute('points', `64,${ny} 56,${ny-5} 56,${ny+5}`);
+
+  /* Bulb color */
+  document.getElementById('bulbLight').setAttribute('stop-color', phase.color);
+
+  /* Phase chip */
+  const chip = document.getElementById('phaseChip');
+  chip.style.borderColor = phase.border;
+  chip.style.color = phase.color;
+  chip.style.background = phase.bg;
+  document.getElementById('chipDot').style.background = phase.color;
+  document.getElementById('chipText').textContent = phase.label;
+
+  /* Zone cursor */
+  const pct = ((t - 10) / 50) * 100;
+  document.getElementById('zoneCursor').style.left = pct + '%';
+
+  /* Table rows */
+  phases.forEach(p => {
+    const row = document.getElementById(p.id);
+    if (!row) return;
+    if (t >= p.min && t < p.max) row.classList.add('current-phase');
+    else row.classList.remove('current-phase');
+  });
+}
+
+function setTemp(val) {
+  document.getElementById('tempSlider').value = val;
+  updateUI(val);
+}
+
+document.getElementById('tempSlider').addEventListener('input', function(){ updateUI(this.value); });
+
+/* ── Page switching ── */
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (btn && btn.classList) btn.classList.add('active');
+}
+
+/* Init */
+updateUI(27);
+</script>
+</body>
+</html>
